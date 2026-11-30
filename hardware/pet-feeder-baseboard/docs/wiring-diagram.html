@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PetFeeder 接线图</title>
+<style>
+:root{--bg:#fff;--fg:#1a1a1a;--mut:#666;--box:#f3f4f6;--line:#999;--sig:#d97706;--p5:#dc2626;--p33:#2563eb;--gnd:#555;--u1:#dbeafe}
+@media (prefers-color-scheme:dark){:root{--bg:#161616;--fg:#eee;--mut:#9a9a9a;--box:#262626;--line:#666;--sig:#fbbf24;--p5:#f87171;--p33:#60a5fa;--gnd:#aaa;--u1:#1e3a5f}}
+body{background:var(--bg);color:var(--fg);font:14px/1.6 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;margin:0;padding:12px;max-width:1150px;margin:0 auto}
+h1{font-size:20px;margin:6px 0}
+svg{width:100%;height:auto;display:block}
+.box{fill:var(--box);stroke:var(--line);stroke-width:1.2}
+.u1{fill:var(--u1);stroke:var(--line);stroke-width:2}
+text{fill:var(--fg);font-size:13px}
+.s{fill:var(--mut);font-size:11px}
+.w{fill:none;stroke-width:2}
+.sig{stroke:var(--sig)}.p5{stroke:var(--p5)}.p33{stroke:var(--p33)}.gnd{stroke:var(--gnd);stroke-dasharray:5 3}
+.legend span{display:inline-block;margin-right:14px}
+.legend i{display:inline-block;width:26px;height:0;border-top:3px solid;vertical-align:middle;margin-right:4px}
+.note{color:var(--mut);font-size:13px}
+@media print{body{max-width:none}}
+</style></head><body>
+<h1>PetFeeder 接线图</h1>
+<p class="legend"><span><i style="border-color:var(--sig)"></i>信号线</span><span><i style="border-color:var(--p5)"></i>5V</span><span><i style="border-color:var(--p33)"></i>3V3</span><span><i style="border-color:var(--gnd);border-top-style:dashed"></i>GND</span></p>
+<svg id="d" viewBox="0 0 1100 960" role="img" aria-label="PetFeeder 接线图"></svg>
+<p class="note">图中“U1 N 脚”指开发板左右两排排针按丝印数的脚序号(与 EDA 原理图一致)。标“核对”的地方,焊接前请对照实物丝印或原理图确认。</p>
+<script>
+const S=document.getElementById('d'),NS='http://www.w3.org/2000/svg';
+function el(t,a,txt){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;S.appendChild(e);return e}
+function L(pts,c){el('polyline',{points:pts.map(p=>p.join(',')).join(' '),class:'w '+c})}
+function B(x,y,w,h,t,s,cls){el('rect',{x,y,width:w,height:h,rx:4,class:cls||'box'});
+ const ls=t.split('\n');ls.forEach((l,i)=>el('text',{x:x+w/2,y:y+h/2+4+(i-(ls.length-1)/2)*15,'text-anchor':'middle'},l));
+ if(s)el('text',{x:x+w/2,y:y+h+13,'text-anchor':'middle',class:'s'},s)}
+function T(x,y,t,a,c){el('text',{x,y,'text-anchor':a||'start',class:c||''},t)}
+// U1
+el('rect',{x:470,y:50,width:160,height:880,rx:6,class:'u1'});T(550,38,'U1 STM32F103C8T6 开发板(2×1×20P 排针座)','middle');
+const UX=470,UR=630;
+// ---------- left side: inputs ----------
+function leftRow(y,pin,name,conn,ext,note){
+  L([[UX,y],[330,y]],'sig');
+  T(UX+8,y-6,pin+'  '+name,'start','s');
+  B(250,y-16,80,32,conn);
+  L([[250,y],[170,y]],'sig');
+  B(20,y-16,150,32,ext);
+  if(note)T(250,y+30,note,'start','s');
+}
+// PIR
+leftRow(100,'PB12(U1 1脚)','PIR_OUT','J_PIR','SB312 人体红外','OUT 脚;另两脚 VCC/GND 按模块丝印接(核对)');
+// FOOD
+leftRow(190,'PA0(U1 25脚)','FOOD_SW','J_FOOD','微动开关\nDM1-115GP','R10 10k 上拉到 3V3;另一脚→GND');
+L([[290,160],[290,174]],'p33');T(296,168,'R10→3V3','start','s');
+// WATER
+leftRow(290,'PA2(U1 27脚)','WATER_SW','J_WATER','浮球开关\nMLS10-1B13','R11 10k 上拉到 3V3;另一脚→GND');
+L([[290,260],[290,274]],'p33');T(296,268,'R11→3V3','start','s');
+// OLED (two signals + power)
+L([[UX,380],[330,380]],'sig');T(UX+8,374,'PB6(U1 14脚)  I2C_SCL','start','s');
+L([[UX,430],[330,430]],'sig');T(UX+8,424,'PB7(U1 15脚)  I2C_SDA','start','s');
+B(250,360,80,90,'J_OLED\n4P');
+L([[250,380],[170,380]],'sig');L([[250,430],[170,430]],'sig');
+L([[250,402],[170,402]],'p33');L([[250,416],[170,416]],'gnd');
+B(20,360,150,90,'OLED 模块\nSSD1306 I2C\nSCL SDA 3V3 GND');
+T(250,468,'R1/R2 10k 把 SCL/SDA 上拉到 3V3;模块脚序按丝印对(核对)','start','s');
+// buttons
+const bt=[['PB13(U1 2脚)','BTN_FEED','SW1 喂食',530],['PB14(U1 3脚)','BTN_WATER','SW2 喂水',590],['PB15(U1 4脚)','BTN_MODE','SW3 模式',650],['PA8(U1 5脚)','BTN_UP','SW4 上',710],['PB5(U1 13脚)','BTN_DOWN','SW5 下',770]];
+bt.forEach(b=>{L([[UX,b[3]],[250,b[3]]],'sig');T(UX+8,b[3]-6,b[0]+'  '+b[1],'start','s');B(250,b[3]-16,80,32,b[2].split(' ')[0]+'\n'+b[2].split(' ')[1]);
+ L([[250,b[3]],[170,b[3]]],'sig');B(20,b[3]-16,150,32,'按键 → GND')});
+T(20,812,'按键用 MCU 内部上拉,另一端直接接 GND','start','s');
+// ---------- right side: outputs ----------
+// LED1
+L([[UR,100],[730,100]],'sig');T(UR+6,78,'PA4(U1 29脚) LED_FOOD','start','s');
+B(730,84,70,32,'R6 1k');L([[800,100],[850,100]],'sig');B(850,84,90,32,'LED1 出粮');L([[940,100],[1000,100],[1000,125]],'gnd');T(1004,122,'GND','start','s');
+// LED2
+L([[UR,200],[730,200]],'sig');T(UR+6,178,'PA5(U1 30脚) LED_WATER','start','s');
+B(730,184,70,32,'R7 1k');L([[800,200],[850,200]],'sig');B(850,184,90,32,'LED2 出水');L([[940,200],[1000,200],[1000,225]],'gnd');T(1004,222,'GND','start','s');
+T(850,242,'LED 方向:长脚/带标记端接 GND 侧(看丝印)','start','s');
+// buzzer
+L([[UR,340],[700,340]],'sig');T(UR+6,318,'PB8(U1 16脚) BUZ_CTRL','start','s');
+B(700,324,60,32,'R8 1k');L([[760,340],[810,340]],'sig');
+B(810,310,90,60,'Q1\nS8050\n基极 B');
+T(822,386,'R9 10k 基极→GND','start','s');
+L([[855,310],[855,270],[1000,270]],'sig');T(1000,266,'C','start','s');
+L([[1000,270],[1000,290]],'sig');
+B(940,290,110,40,'BZ1 蜂鸣器');
+L([[995,330],[995,350]],'p33');T(1000,364,'蜂鸣器 + 脚接 3V3','start','s');
+L([[855,370],[855,395]],'gnd');T(862,408,'E→GND','start','s');
+// motor
+L([[UR,520],[690,520]],'sig');T(UR+6,498,'PA6(U1 31脚) MOTOR_PWM','start','s');
+B(690,504,60,32,'R12 1k');L([[750,520],[800,520]],'sig');
+B(800,490,90,60,'Q2\nAO3400A\n栅极 G');
+L([[800,552],[760,552],[760,575]],'gnd');B(700,575,110,28,'R13 10k→GND');
+T(895,538,'S→GND','start','s');L([[845,550],[845,580]],'gnd');
+L([[845,490],[845,450],[960,450]],'sig');T(850,444,'D 漏极','start','s');
+B(960,420,100,60,'J_MOTOR\n脚2');
+B(960,500,100,34,'J_MOTOR\n脚1');L([[1010,500],[1010,485]],'p5');
+T(940,420,'','start','s');
+B(940,570,130,60,'直流电机\nYZLDJ-030P\n(接脚1、脚2)');
+L([[1010,534],[1010,570]],'p5');L([[1060,480],[1090,480],[1090,600],[1070,600]],'sig');
+T(780,640,'D2 SS14 并联电机两端:K 接 脚1(5V),A 接 脚2','start','s');
+T(780,656,'C2 0.1µF 也并联在电机两端','start','s');
+// ---------- power ----------
+const py=730;
+B(640,py,130,36,'J_DC 5V 适配器\n中心 + / 外壳 −');
+L([[770,py+18],[820,py+18]],'p5');B(820,py,70,36,'D1 SS14\nK 在右');
+L([[890,py+18],[930,py+18]],'p5');T(935,py+22,'→ 5V 网络','start');
+L([[930,py+18],[930,py+60],[UR,py+60]],'p5');T(UR+6,py+54,'5V(U1 18脚)','start','s');
+L([[UR,py+110],[720,py+110]],'p33');T(UR+6,py+104,'3V3(U1 20脚)','start','s');T(790,py+114,'→ R10 R11 R1 R2 上拉、BZ1 +、OLED','start','s');
+L([[UR,py+160],[720,py+160]],'gnd');T(UR+6,py+154,'GND(U1 19脚)','start','s');T(790,py+164,'→ 所有 GND','start','s');
+L([[700,py+36],[700,py+160]],'gnd');
+T(640,py+190,'上电只用 5V 适配器,不要同时插 USB。','start','s');
+</script></body></html>

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PetFeeder 焊接辅助图</title>
+<style>
+:root{--bg:#fff;--fg:#1a1a1a;--mut:#666;--line:#bbb;--board:#14663a;--c1:#2563eb;--c2:#d97706;--c3:#7c3aed;--c4:#0d9488;--c5:#dc2626;--c6:#475569}
+@media (prefers-color-scheme:dark){:root{--bg:#161616;--fg:#eee;--mut:#9a9a9a;--line:#444;--board:#0f4a2b;--c1:#60a5fa;--c2:#fbbf24;--c3:#a78bfa;--c4:#2dd4bf;--c5:#f87171;--c6:#94a3b8}}
+body{background:var(--bg);color:var(--fg);font:14px/1.6 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;margin:0 auto;padding:12px;max-width:1150px}
+h1{font-size:20px;margin:6px 0}h2{font-size:16px;margin:22px 0 6px;border-bottom:2px solid var(--c4);padding-bottom:3px}
+svg{width:100%;height:auto;display:block;border:1px solid var(--line)}
+.legend span{display:inline-block;margin:2px 12px 2px 0}.legend b{display:inline-block;min-width:20px;text-align:center;color:#fff;border-radius:10px;padding:0 6px;margin-right:4px}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{border:1px solid var(--line);padding:4px 6px;text-align:left;vertical-align:top}th{background:rgba(128,128,128,.15)}
+td.ck{width:28px;text-align:center}input[type=checkbox]{width:18px;height:18px}
+.warn{color:#b45309}.mut{color:var(--mut)}
+@media print{body{max-width:none}}
+</style></head><body>
+<h1>PetFeeder 焊接辅助图(顶视,与板子正面一致)</h1>
+<p class="legend" id="lg"></p>
+<svg id="b" viewBox="-1650 -1450 3500 3600" role="img" aria-label="焊接辅助图"></svg>
+<p class="mut">位置按工程布局按比例绘制(1 格 = 500 mil ≈ 12.7 mm),电机区(下方一排)位置是从 PCB 画面估算的,误差约几毫米,以板上丝印位号为准。徽标数字 = 焊接步骤。</p>
+
+<h2>焊接清单(焊完一项打勾)</h2>
+<table id="t"><tr><th></th><th>步骤</th><th>位号</th><th>规格</th><th>数量</th><th>怎么焊 / 注意</th></tr></table>
+
+<h2>焊前焊后检查</h2>
+<ul>
+<li>焊完第 2 步后,用万用表二极管档确认 D1、D2 方向:红表笔接阳极(A)、黑表笔接阴极(K)时导通约 0.3V。</li>
+<li>SOT-23(Q1、Q2):单独一侧的那一脚是第 3 脚(Q1 = C 集电极,Q2 = D 漏极);另一侧两脚为 1、2 脚(Q1:B、E;Q2:G、S)。先焊一个脚固定,再焊另外两脚,别用多余的锡把三脚连起来。</li>
+<li>全部焊完先不插开发板:量 5V–GND、3V3–GND 之间不应短路,再接适配器上电。</li>
+</ul>
+
+<script>
+const S=document.getElementById('b'),NS='http://www.w3.org/2000/svg';
+function el(t,a,txt){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;S.appendChild(e);return e}
+const col=n=>getComputedStyle(document.documentElement).getPropertyValue('--c'+n).trim();
+// board (y up in mil -> svg y = -y)
+el('rect',{x:-1500,y:-1300,width:3000,height:3300,rx:30,fill:getComputedStyle(document.documentElement).getPropertyValue('--board').trim(),stroke:'#fff','stroke-width':10});
+// grid 500 mil
+for(let x=-1500;x<=1500;x+=500)el('line',{x1:x,y1:-1300,x2:x,y2:2000,stroke:'#ffffff22','stroke-width':3});
+for(let y=-2000;y<=1300;y+=500)el('line',{x1:-1500,y1:-y,x2:1500,y2:-y,stroke:'#ffffff22','stroke-width':3});
+// U1 body
+el('rect',{x:-1030,y:-680,width:2060,height:960,fill:'#ffffff14',stroke:'#e5e7eb','stroke-width':8,'stroke-dasharray':'30 20'});
+el('text',{x:0,y:-200,'text-anchor':'middle',fill:'#e5e7eb','font-size':70},'U1 开发板(最后焊 2 条 1×20P 母排针座,先插上板再焊)');
+for(const yy of [525,-117])for(let i=0;i<20;i++)el('circle',{cx:-950+i*100,cy:-yy,r:22,fill:'#d1d5db'});
+// parts: [des, value, x, y(mil,up), w, h, step, kind]
+const P=[
+['R1','10k',-1100,-450,130,70,1],['R2','10k',-850,-450,130,70,1],['R10','10k',-600,-450,130,70,1],['R11','10k',-350,-450,130,70,1],
+['R6','1k',150,-450,130,70,1],['R7','1k',400,-450,130,70,1],['R8','1k',650,-450,130,70,1],['R9','10k',-100,-700,130,70,1],
+['C1','0.1µF',1150,-450,130,70,1],['R12','1k',-1264,-1500,130,70,1],['R13','10k',-1061,-1500,130,70,1],['C2','0.1µF',-250,-1500,130,70,1],
+['D1','SS14',650,-700,200,110,2],['D2','SS14',-473,-1655,200,110,2],['LED1','红 出粮',-1100,-700,130,70,2],['LED2','红 出水',-700,-700,130,70,2],
+['Q1','S8050',-300,-700,110,100,2],['Q2','AO3400A',-824,-1655,110,100,2],
+['SW1','喂食',-1000,-1050,260,260,3],['SW2','喂水',-500,-1050,260,260,3],['SW3','模式',0,-1050,260,260,3],['SW4','上',500,-1050,260,260,3],['SW5','下',1000,-1050,260,260,3],
+['J_FOOD','1×2P',-1100,1000,200,110,4],['J_WATER','1×2P',-350,1000,200,110,4],['J_PIR','1×3P',350,1000,300,110,4],['J_OLED','1×4P',1050,1000,400,110,4],['J_MOTOR','1×2P',297,-1655,200,110,4],
+['BZ1','有源蜂鸣器',200,-720,370,370,5,'c'],['J_DC','DC 插座',1400,-870,500,390,5],
+['U1','2×1×20P 座',0,200,2060,60,6,'u']
+];
+P.forEach(p=>{const [d,v,x,y,w,h,s,k]=p;const c=col(s);
+ if(k==='u'){return}
+ if(k==='c')el('circle',{cx:x,cy:-y,r:w/2,fill:'none',stroke:c,'stroke-width':12});
+ else el('rect',{x:x-w/2,y:-y-h/2,width:w,height:h,fill:c+'33',stroke:c,'stroke-width':10,rx:6});
+ const big=w>=250;const ty=big?-y-8:-y-h/2-70;
+ el('text',{x,y:ty,'text-anchor':'middle',fill:'#fff','font-size':big?62:56,'font-weight':'bold'},d);
+ el('text',{x,y:ty+(big?60:52),'text-anchor':'middle',fill:'#e5e7eb','font-size':big?50:44},v);
+ // badge
+ const bx=x+w/2-4,by=-y-h/2-4;el('circle',{cx:bx,cy:by,r:30,fill:c});el('text',{x:bx,y:by+11,'text-anchor':'middle',fill:'#fff','font-size':34,'font-weight':'bold'},s);
+});
+// U1 badge
+el('circle',{cx:-1030,cy:-680,r:36,fill:col(6)});el('text',{x:-1030,y:-668,'text-anchor':'middle',fill:'#fff','font-size':40,'font-weight':'bold'},'6');
+// motor zone label
+el('text',{x:1480,y:1900,'text-anchor':'end',fill:'#e5e7eb','font-size':60},'下排左侧:电机驱动区(R12 R13 Q2 D2 C2 J_MOTOR)');
+el('text',{x:1480,y:1180,'text-anchor':'end',fill:'#e5e7eb','font-size':50},'J_DC 伸出板边 →');
+el('text',{x:-1480,y:-1360,fill:'#888','font-size':50},'顶部:外接传感器排针');
+// legend
+const names={1:'贴片电阻电容',2:'有极性/三极管',3:'按键',4:'排针',5:'蜂鸣器 / DC 插座',6:'U1 排针座'};
+document.getElementById('lg').innerHTML=Object.keys(names).map(n=>`<span><b style="background:${col(n)}">${n}</b>${names[n]}</span>`).join('');
+// table rows
+const rows=[
+[1,'R6 R7 R8 R12','1kΩ 0805','4','无极性。先在一个焊盘上点锡,镊子夹元件对准,烙铁加热固定后再焊另一端。'],
+[1,'R1 R2 R9 R10 R11 R13','10kΩ 0805','6','无极性。和 1k 分开放,焊之前再核对一遍丝印位号和阻值。'],
+[1,'C1 C2','0.1µF(100nF) 0805','2','无极性。C1 在右侧 DC 插座附近,C2 在电机区。'],
+[2,'D1 D2','SS14 SMA','2','<span class="warn">有极性</span>:带银色横线的一端是阴极 K,对准板上丝印的横线。D1 在 DC 输入处,D2 并在电机两端。'],
+[2,'LED1 LED2','红色 0805','2','<span class="warn">有极性</span>:背面/侧面带标记的一端是阴极,对准板上丝印标记。LED1 = 出粮,LED2 = 出水。'],
+[2,'Q1','S8050 SOT-23','1','蜂鸣器驱动。单独一侧的脚是 C(集电极)。先焊一脚固定。'],
+[2,'Q2','AO3400A SOT-23','1','电机驱动。单独一侧的脚是 D(漏极)。注意不要和 Q1 的型号混淆。'],
+[3,'SW1 SW2 SW3 SW4 SW5','6×6 轻触开关','5','SW1 喂食、SW2 喂水、SW3 模式、SW4 上、SW5 下。四脚对准焊盘,焊完按一下确认手感。'],
+[4,'J_FOOD J_WATER J_MOTOR','1×2P 母排针','3','排针贴板、垂直。先焊一个脚,调正再焊其余脚。'],
+[4,'J_PIR','1×3P 母排针','1','同上。'],
+[4,'J_OLED','1×4P 母排针','1','同上。'],
+[5,'BZ1','有源蜂鸣器 HNB09A05','1','<span class="warn">有极性</span>:壳上带“+”的脚对准板上“+”丝印。蜂鸣器正极接 3V3。'],
+[5,'J_DC','DC-005 电源插座','1','先把插座放到板上比一下封装是否对得上;插座要伸出板边。焊后用适配器插头试插。'],
+[6,'U1 座','1×20P 母排针 ×2','2','最后焊。先把两条排针座插到开发板上,再把开发板连排针放到板上,保证两排间距正确,然后翻面焊接。']
+];
+const T=document.getElementById('t');
+rows.forEach(r=>{const tr=document.createElement('tr');
+ tr.innerHTML=`<td class="ck"><input type="checkbox" aria-label="完成"></td><td><b style="background:${col(r[0])};color:#fff;border-radius:10px;padding:0 8px">${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td>`;T.appendChild(tr)});
+</script></body></html>
