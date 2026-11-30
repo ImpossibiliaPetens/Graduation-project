@@ -42,6 +42,7 @@ OLED 插座（U3）引脚顺序：1=GND，2=+5V，3=SCL，4=SDA。模块到货�
 | [`docs/wiring-diagram.svg`](docs/wiring-diagram.svg) | 按引脚逐根对应的接线图 |
 | [`docs/garden-watering-schematic.pdf`](docs/garden-watering-schematic.pdf) | 嘉立创 EDA 导出的原理图 |
 | [`docs/garden-watering-pcb.pdf`](docs/garden-watering-pcb.pdf) | 嘉立创 EDA 导出的 PCB（位号、装配图、钻孔图） |
+| [`docs/soldering-guide.png`](docs/soldering-guide.png) | 焊接辅助图（按最新 Gerber 画，分步骤清单；注意 PCB 预览 PDF 还是旧版） |
 
 ## PCB
 
