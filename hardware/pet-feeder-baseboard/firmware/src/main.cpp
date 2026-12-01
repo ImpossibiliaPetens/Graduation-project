@@ -7,6 +7,7 @@
 #include <Wire.h>
 #include <U8g2lib.h>
 #include "config.h"
+#include "logger.h"
 
 U8G2_SSD1306_128X64_NONAME_F_HW_I2C oled(U8G2_R0, U8X8_PIN_NONE);
 
@@ -99,14 +100,17 @@ static void showToast(const char* s, uint16_t ms = 1500) { toast = s; toastUntil
 static void feedStart(const char* why) {
   if (feeding) return;
   if (!FEED_ALLOW_WHEN_EMPTY && foodEmpty()) {
+    LOGW("feed", "refused (%s): hopper empty, PA0=%d", why, digitalRead(PIN_FOOD_SW));
     beep(3, 120, 100); showToast("NO FOOD!"); return;
   }
   feeding = true; feedT0 = millis(); feedDurMs = (uint32_t)cfg.feedSec * 1000UL;
   digitalWrite(PIN_LED_FOOD, HIGH);
+  LOGI("feed", "START (%s) dur=%us pwm=%d%% ramp=%dms LED1(PA4)=HIGH", why, (unsigned)cfg.feedSec, MOTOR_PWM_PERCENT, MOTOR_RAMP_MS);
   beep(1, 150);
   showToast(why, 800);
 }
 static void feedStop() {
+  LOGI("feed", "STOP after %lums", (unsigned long)(millis() - feedT0));
   feeding = false;
   analogWrite(PIN_MOTOR, 0);
   digitalWrite(PIN_MOTOR, LOW);
@@ -123,15 +127,20 @@ static void feedTick() {
 }
 static void waterStart(const char* why) {
   if (watering) return;
-  if (waterLow()) { beep(3, 120, 100); showToast("NO WATER!"); return; }
+  if (waterLow()) {
+    LOGW("water", "refused (%s): water low, PA2=%d", why, digitalRead(PIN_WATER_SW));
+    beep(3, 120, 100); showToast("NO WATER!"); return;
+  }
   watering = true; waterT0 = millis();
   digitalWrite(PIN_LED_WATER, HIGH);
+  LOGI("water", "START (%s) dur=%ds LED2(PA5)=HIGH", why, WATER_SEC);
   beep(1, 100);
   showToast(why, 800);
 }
 static void waterTick() {
   if (watering && millis() - waterT0 >= (uint32_t)WATER_SEC * 1000UL) {
     watering = false; digitalWrite(PIN_LED_WATER, LOW); beep(2, 60, 60);
+    LOGI("water", "STOP");
   }
 }
 
@@ -141,8 +150,8 @@ static void alertTick() {
   bool blink = (now / 500) % 2;
   if (!feeding) digitalWrite(PIN_LED_FOOD, foodEmpty() ? blink : LOW);
   if (!watering) digitalWrite(PIN_LED_WATER, waterLow() ? blink : LOW);
-  if (foodEmpty() && now - lastFoodAlert > (uint32_t)LOW_ALERT_PERIOD_S * 1000UL) { lastFoodAlert = now; beep(2, 60, 60); }
-  if (waterLow() && now - lastWaterAlert > (uint32_t)LOW_ALERT_PERIOD_S * 1000UL) { lastWaterAlert = now; beep(3, 60, 60); }
+  if (foodEmpty() && now - lastFoodAlert > (uint32_t)LOW_ALERT_PERIOD_S * 1000UL) { lastFoodAlert = now; beep(2, 60, 60); LOGW("alert", "food low"); }
+  if (waterLow() && now - lastWaterAlert > (uint32_t)LOW_ALERT_PERIOD_S * 1000UL) { lastWaterAlert = now; beep(3, 60, 60); LOGW("alert", "water low"); }
 }
 
 // 定时出粮
@@ -154,6 +163,7 @@ static void scheduleTick() {
     uint32_t target = (uint32_t)cfg.fh[i] * 60 + cfg.fm[i];
     if (minuteOfDay == target && (int32_t)minuteOfDay != lastFeedMinuteId) {
       lastFeedMinuteId = (int32_t)minuteOfDay;
+      LOGI("sched", "feed time %u reached %02u:%02u", i + 1, cfg.fh[i], cfg.fm[i]);
       feedStart("AUTO FEED");
     }
   }
@@ -165,6 +175,7 @@ static void pirTick() {
   if (PIR_AUTO_WATER && cfg.autoOn && pir && !lastPir &&
       (lastPirWater == 0 || millis() - lastPirWater > (uint32_t)PIR_COOLDOWN_SEC * 1000UL)) {
     lastPirWater = millis();
+    LOGI("pir", "motion -> auto water");
     waterStart("PET NEAR");
   }
   lastPir = pir;
@@ -172,6 +183,9 @@ static void pirTick() {
 
 // ---------------------------------------------------------------- 按键处理
 static uint8_t wrap(int v, int lo, int hi) { return v > hi ? lo : (v < lo ? hi : v); }
+static void logSettings(const char* why) {
+  LOGI("cfg", "%s: F1=%02u:%02u F2=%02u:%02u dur=%us auto=%d", why, cfg.fh[0], cfg.fm[0], cfg.fh[1], cfg.fm[1], (unsigned)cfg.feedSec, cfg.autoOn);
+}
 static void adjust(int d) {
   uint32_t s = nowSec();
   uint8_t h = s / 3600, m = (s / 60) % 60;
@@ -185,18 +199,25 @@ static void adjust(int d) {
     case S_DUR:  cfg.feedSec = wrap(cfg.feedSec + d, 1, 30); break;
     default: break;
   }
+  logSettings("adjust");
 }
 static void buttonsTick() {
   bFeed.tick(); bWater.tick(); bMode.tick(); bUp.tick(); bDown.tick();
+  if (bFeed.pressedEvent  && millis() - bFeed.tPressed  < 200) LOGD("btn", "SW1 FEED (PB13)");
+  if (bWater.pressedEvent && millis() - bWater.tPressed < 200) LOGD("btn", "SW2 WATER (PB14)");
+  if (bMode.pressedEvent  && millis() - bMode.tPressed  < 200) LOGD("btn", "SW3 MODE (PB15)");
+  if (bUp.pressedEvent    && millis() - bUp.tPressed    < 200) LOGD("btn", "SW4 UP (PA8)");
+  if (bDown.pressedEvent  && millis() - bDown.tPressed  < 200) LOGD("btn", "SW5 DOWN (PB5)");
   if (bMode.pressedEvent && bMode.stable == LOW && millis() - bMode.tPressed < 200) {
     screen = (Screen)((screen + 1) % S_COUNT);   // 逐项进入设置, 最后回到主界面
+    LOGI("ui", "screen -> %d", (int)screen);
     beep(1, 30);
   }
   if (screen == S_MAIN) {
     if (bFeed.pressedEvent && millis() - bFeed.tPressed < 200)  feedStart("MANUAL FEED");
     if (bWater.pressedEvent && millis() - bWater.tPressed < 200) waterStart("MANUAL WATER");
     if (bUp.pressedEvent && millis() - bUp.tPressed < 200) {
-      cfg.autoOn = !cfg.autoOn; showToast(cfg.autoOn ? "AUTO ON" : "AUTO OFF"); beep(1, 40);
+      cfg.autoOn = !cfg.autoOn; logSettings("auto toggled"); showToast(cfg.autoOn ? "AUTO ON" : "AUTO OFF"); beep(1, 40);
     }
     if (bDown.pressedEvent && millis() - bDown.tPressed < 200 && feeding) { feedStop(); showToast("STOPPED"); }
   } else {
@@ -270,6 +291,70 @@ static void displayTick() {
   oled.sendBuffer();
 }
 
+// ---------------------------------------------------------------- 调试: 传感器变化 / 心跳 / 串口命令
+static void sensorLogTick() {
+  static int lastFood = -1, lastWater = -1, lastPirL = -1;
+  static uint32_t lastHb = 0;
+  int f = digitalRead(PIN_FOOD_SW), w = digitalRead(PIN_WATER_SW), p = digitalRead(PIN_PIR);
+  if (f != lastFood)  { LOGI("sensor", "food switch PA0=%d -> %s", f, f == FOOD_EMPTY_LEVEL ? "EMPTY" : "OK"); lastFood = f; }
+  if (w != lastWater) { LOGI("sensor", "water switch PA2=%d -> %s", w, w == WATER_LOW_LEVEL ? "LOW" : "OK"); lastWater = w; }
+  if (p != lastPirL)  { LOGI("sensor", "PIR PB12=%d", p); lastPirL = p; }
+  if (millis() - lastHb >= 10000UL) {
+    lastHb = millis();
+    LOGD("hb", "PA0=%d PA2=%d PB12=%d feeding=%d watering=%d auto=%d screen=%d",
+         f, w, p, feeding, watering, cfg.autoOn, (int)screen);
+  }
+}
+
+static void cmdHelp() {
+  logPrintRaw("commands: help | status | dump | level e|w|i|d | feed | water | auto on|off\n"
+              "          time HH:MM:SS | led | motor <pct> [ms] | buz\n");
+}
+static void handleCommand(char* line) {
+  char a[12] = {0}, b[12] = {0}; int n1 = 0, n2 = 0;
+  int n = sscanf(line, "%11s %11s", a, b);
+  if (n < 1) return;
+  LOGI("cmd", "> %s", line);
+  if (!strcmp(a, "help")) cmdHelp();
+  else if (!strcmp(a, "dump")) logDump();
+  else if (!strcmp(a, "status")) {
+    uint32_t s = nowSec();
+    LOGI("status", "time=%02lu:%02lu:%02lu auto=%d F1=%02u:%02u F2=%02u:%02u dur=%us feeding=%d watering=%d food=%s water=%s pir=%d",
+         s / 3600, (s / 60) % 60, s % 60, cfg.autoOn, cfg.fh[0], cfg.fm[0], cfg.fh[1], cfg.fm[1], (unsigned)cfg.feedSec,
+         feeding, watering, foodEmpty() ? "EMPTY" : "OK", waterLow() ? "LOW" : "OK", digitalRead(PIN_PIR));
+  }
+  else if (!strcmp(a, "level") && n >= 2) {
+    LogLevel lv = b[0] == 'e' ? L_ERR : b[0] == 'w' ? L_WARN : b[0] == 'i' ? L_INFO : L_DBG;
+    logSetLevel(lv); logPrintRaw("ok\n");
+  }
+  else if (!strcmp(a, "feed")) feedStart("CMD");
+  else if (!strcmp(a, "water")) waterStart("CMD");
+  else if (!strcmp(a, "auto") && n >= 2) { cfg.autoOn = !strcmp(b, "on"); logSettings("cmd"); }
+  else if (!strcmp(a, "time") && n >= 2 && sscanf(b, "%d:%d:%d", &n1, &n2, &n) == 3) {
+    setClock(n1 % 24, n2 % 60, n % 60); LOGI("cmd", "clock set");
+  }
+  else if (!strcmp(a, "led")) {                    // 硬件自检: 依次点亮 LED1、LED2
+    LOGI("test", "LED1 (PA4) on 1s"); digitalWrite(PIN_LED_FOOD, HIGH); delay(1000); digitalWrite(PIN_LED_FOOD, LOW);
+    LOGI("test", "LED2 (PA5) on 1s"); digitalWrite(PIN_LED_WATER, HIGH); delay(1000); digitalWrite(PIN_LED_WATER, LOW);
+    LOGI("test", "done");
+  }
+  else if (!strcmp(a, "motor")) {                  // 硬件自检: 电机按给定占空比转一会
+    int pct = n >= 2 ? atoi(b) : 50; if (pct < 0) pct = 0; if (pct > 100) pct = 100;
+    int ms = 1500;
+    char* sp = strchr(line, ' '); if (sp) { sp = strchr(sp + 1, ' '); if (sp) ms = atoi(sp + 1); }
+    if (ms < 100) ms = 100; if (ms > 5000) ms = 5000;
+    LOGI("test", "motor PA6 %d%% for %dms", pct, ms);
+    analogWrite(PIN_MOTOR, pct * 255 / 100); delay(ms); analogWrite(PIN_MOTOR, 0); digitalWrite(PIN_MOTOR, LOW);
+    LOGI("test", "done");
+  }
+  else if (!strcmp(a, "buz")) { LOGI("test", "buzzer PB8 on 300ms"); beep(1, 300); }
+  else { LOGW("cmd", "unknown, type help"); }
+}
+static void commandTick() {
+  char line[48];
+  if (logReadLine(line, sizeof line)) handleCommand(line);
+}
+
 // ---------------------------------------------------------------- 入口
 void setup() {
   pinMode(PIN_LED_FOOD, OUTPUT);  digitalWrite(PIN_LED_FOOD, LOW);
@@ -290,6 +375,10 @@ void setup() {
   oled.begin();
   oled.setBusClock(400000);
   clockFromCompileTime();
+  logBegin(nowSec);
+  LOGI("boot", "PetFeeder firmware, built %s %s", __DATE__, __TIME__);
+  LOGI("boot", "food=%s water=%s pir=%d (FOOD_EMPTY_LEVEL=%d WATER_LOW_LEVEL=%d)", foodEmpty() ? "EMPTY" : "OK", waterLow() ? "LOW" : "OK", digitalRead(PIN_PIR), FOOD_EMPTY_LEVEL, WATER_LOW_LEVEL);
+  LOGI("boot", "type 'help' for debug commands");
 
   // 开机自检画面
   oled.clearBuffer();
@@ -310,5 +399,7 @@ void loop() {
   waterTick();
   alertTick();
   beeperTick();
+  sensorLogTick();
+  commandTick();
   displayTick();
 }
