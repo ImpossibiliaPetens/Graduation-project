@@ -9,6 +9,7 @@
 #include <U8g2lib.h>
 #include "config.h"
 #include "logger.h"
+#include "font_garden_cn12.h"
 
 U8G2_SSD1306_128X32_UNIVISION_F_HW_I2C oled(U8G2_R0, U8X8_PIN_NONE);
 
@@ -261,7 +262,7 @@ struct Key {
 // ---------------------------------------------------------------- 界面
 static const uint8_t SET_COUNT = 5;
 static int8_t setIdx = -1;          // -1 = 不在设置里
-static uint8_t page = 0;            // 主界面页: 0 总览, 1 细节
+static uint8_t page = 0;            // 主界面页: 0 总览, 1 温湿度水箱, 2 细节
 static uint32_t lastKey = 0;
 
 static void logSettings(const char *why) {
@@ -296,8 +297,8 @@ static void handleKeys() {
     if (keyDown.pressedEvt) { adjust(-1); beeper.beep(1, 20); }
     if (keyOk.pressedEvt) { setIdx = -1; beeper.beep(1, 30); LOGD("KEY", "OK 退出设置"); }
   } else {
-    if (keyUp.first()) page = (page + 1) % 2;
-    if (keyDown.first()) page = (page + 1) % 2;
+    if (keyUp.first()) page = (page + 2) % 3;       // 三页: 总览 / 温湿度水箱 / 细节
+    if (keyDown.first()) page = (page + 1) % 3;
     if (keyOk.first()) {
       if (state == IDLE) {
         if (sen.water) startWatering(MANUAL_WATER, "按键 OK");
@@ -309,63 +310,73 @@ static void handleKeys() {
   }
 }
 
+// ===== OLED 中文界面 BEGIN (tools/make_font.py 从这两行标记之间收集汉字生成字库)
+// 屏幕 128x32, 字库 12 点阵 (文泉驿), 每屏两行: 基线 y=11 和 y=27。
 static void statusText(char *buf, size_t n) {
   if (state == AUTO_WATER || state == MANUAL_WATER) {
-    snprintf(buf, n, "%s WATERING %lus", state == MANUAL_WATER ? "MAN" : "AUTO",
+    snprintf(buf, n, "%s浇水中 %lu秒", state == MANUAL_WATER ? "手动" : "自动",
              (unsigned long)((millis() - stateT0) / 1000UL));
   } else if (!cfg.autoOn) {
-    snprintf(buf, n, "AUTO OFF");
+    snprintf(buf, n, "自动浇水已关闭");
   } else if (!sen.luxOk) {
-    snprintf(buf, n, "LIGHT SENSOR ERR");
+    snprintf(buf, n, "光照传感器故障");
   } else if (!sen.soilOk) {
-    snprintf(buf, n, "SOIL SENSOR ERR");
+    snprintf(buf, n, "土壤传感器故障");
   } else if (!sen.water && sen.soilPct < cfg.soilDryPct) {
-    snprintf(buf, n, "NO WATER IN TANK!");
+    snprintf(buf, n, "水箱缺水,请加水");
   } else if (!isDay) {
-    snprintf(buf, n, "NIGHT - NO WATER");
+    snprintf(buf, n, "夜间,不浇水");
   } else if (sen.soilPct >= cfg.soilDryPct) {
-    snprintf(buf, n, "SOIL OK");
+    snprintf(buf, n, "土壤湿度正常");
   } else if (!soakDone()) {
     uint32_t left = SOAK_WAIT_SEC - (millis() - lastEnd) / 1000UL;
-    snprintf(buf, n, "SOAK WAIT %lus", (unsigned long)left);
+    snprintf(buf, n, "等待渗水 %lu秒", (unsigned long)left);
   } else {
-    snprintf(buf, n, "READY");
+    snprintf(buf, n, "条件满足,准备浇水");
   }
 }
 
 static void drawUi() {
-  char l1[32], l2[32], l3[32];
+  char l1[48], l2[48];
   if (setIdx >= 0) {
-    static const char *names[SET_COUNT] = {"Dry below %", "Stop at %", "Daylight lux", "Max water sec", "Auto mode"};
-    snprintf(l1, sizeof l1, "SETTING %d/%d", setIdx + 1, SET_COUNT);
+    static const char *names[SET_COUNT] = {"干燥阈值", "停止湿度", "白天光照", "单次时长", "自动模式"};
+    snprintf(l1, sizeof l1, "设置 %d/%d %s", setIdx + 1, SET_COUNT, names[setIdx]);
     switch (setIdx) {
-      case 0: snprintf(l2, sizeof l2, "%s: %u", names[0], cfg.soilDryPct); break;
-      case 1: snprintf(l2, sizeof l2, "%s: %u", names[1], cfg.soilWetPct); break;
-      case 2: snprintf(l2, sizeof l2, "%s: %u", names[2], cfg.lightLux); break;
-      case 3: snprintf(l2, sizeof l2, "%s: %u", names[3], cfg.waterSec); break;
-      default: snprintf(l2, sizeof l2, "%s: %s", names[4], cfg.autoOn ? "ON" : "OFF"); break;
+      case 0: snprintf(l2, sizeof l2, "< %u%% >  上下键调", cfg.soilDryPct); break;
+      case 1: snprintf(l2, sizeof l2, "< %u%% >  上下键调", cfg.soilWetPct); break;
+      case 2: snprintf(l2, sizeof l2, "< %ulx >  上下键调", cfg.lightLux); break;
+      case 3: snprintf(l2, sizeof l2, "< %u秒 >  上下键调", cfg.waterSec); break;
+      default: snprintf(l2, sizeof l2, "< %s >  上下键调", cfg.autoOn ? "开" : "关"); break;
     }
-    snprintf(l3, sizeof l3, "UP/DN chg MENU next");
-  } else if (page == 0) {
-    if (sen.soilOk) snprintf(l1, sizeof l1, "Soil %d%%", sen.soilPct); else snprintf(l1, sizeof l1, "Soil --");
-    size_t k = strlen(l1);
-    if (sen.luxOk) snprintf(l1 + k, sizeof l1 - k, " Lux %d", (int)sen.lux);
-    else snprintf(l1 + k, sizeof l1 - k, " Lux --");
-    if (sen.shtOk) snprintf(l2, sizeof l2, "T %sC  H %d%%  W:%s", fmtT(sen.temp), HUM(sen.hum), sen.water ? "OK" : "--");
-    else snprintf(l2, sizeof l2, "T --  H --  W:%s", sen.water ? "OK" : "--");
-    statusText(l3, sizeof l3);
-  } else {
-    snprintf(l1, sizeof l1, "raw %u wlvl %d", sen.soilRaw, digitalRead(PIN_WATER));
-    snprintf(l2, sizeof l2, "dry<%u wet>=%u lx>%u", cfg.soilDryPct, cfg.soilWetPct, cfg.lightLux);
-    snprintf(l3, sizeof l3, "day:%d max %us last:%s", isDay, cfg.waterSec, lastStop);
+  } else if (page == 0) {                       // 总览: 土壤 + 光照, 状态
+    char a[12], b[12];
+    if (sen.soilOk) snprintf(a, sizeof a, "%d%%", sen.soilPct); else strcpy(a, "--");
+    if (sen.luxOk) snprintf(b, sizeof b, "%ld", LUX(sen.lux)); else strcpy(b, "--");
+    snprintf(l1, sizeof l1, "土壤%s 光照%s", a, b);
+    statusText(l2, sizeof l2);
+  } else if (page == 1) {                       // 温湿度 + 水箱
+    if (sen.shtOk) snprintf(l1, sizeof l1, "温度%s℃ 湿度%d%%", fmtT(sen.temp), HUM(sen.hum));
+    else snprintf(l1, sizeof l1, "温度-- 湿度--");
+    snprintf(l2, sizeof l2, "水箱:%s 自动:%s", sen.water ? "有水" : "缺水", cfg.autoOn ? "开" : "关");
+  } else {                                      // 细节: 原始读数和阈值
+    snprintf(l1, sizeof l1, "原始值%u 水位脚%d", sen.soilRaw, digitalRead(PIN_WATER));
+    snprintf(l2, sizeof l2, "干<%u 停≥%u 光%u", cfg.soilDryPct, cfg.soilWetPct, cfg.lightLux);
   }
   oled.clearBuffer();
-  oled.setFont(u8g2_font_6x10_tf);
-  oled.drawStr(0, 9, l1);
-  oled.drawStr(0, 20, l2);
-  oled.drawStr(0, 31, l3);
+  oled.setFont(font_garden_cn12);
+  oled.drawUTF8(0, 11, l1);
+  oled.drawUTF8(0, 27, l2);
   oled.sendBuffer();
 }
+
+static void drawSplash() {
+  oled.clearBuffer();
+  oled.setFont(font_garden_cn12);
+  oled.drawUTF8(0, 11, "智能花园浇水系统");
+  oled.drawUTF8(0, 27, "启动中...");
+  oled.sendBuffer();
+}
+// ===== OLED 中文界面 END
 
 // ---------------------------------------------------------------- 入口
 void setup() {
@@ -385,11 +396,8 @@ void setup() {
   Wire.begin();
   Wire.setClock(100000);
   oled.begin();
-  oled.setFont(u8g2_font_6x10_tf);
-  oled.clearBuffer();
-  oled.drawStr(0, 12, "Garden Watering");
-  oled.drawStr(0, 24, "starting...");
-  oled.sendBuffer();
+  oled.enableUTF8Print();
+  drawSplash();
   beeper.beep(2, 60);
   delay(600);
   lastKey = millis();
