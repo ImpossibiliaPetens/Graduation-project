@@ -135,4 +135,11 @@
 (pin passive line (at -5.08 -0.00 0) (length 5.08) (name "1" (effects (font (size 1 1)))) (number "1" (effects (font (size 1 1)))))
 (pin passive line (at -5.08 -2.54 0) (length 5.08) (name "4" (effects (font (size 1 1)))) (number "4" (effects (font (size 1 1)))))
 ))
-)
+(symbol "LDR" (pin_names (offset 0.5)) (exclude_from_sim no) (in_bom yes) (on_board yes)
+(property "Reference" "R" (at 0 -7.08 0) (effects (font (size 1.27 1.27))))
+(property "Value" "LDR" (at 0 2.54 0) (effects (font (size 1.27 1.27))))
+(symbol "LDR_0_1" (rectangle (start 0 2.54) (end 15.24 -5.08) (stroke (width 0.254) (type default)) (fill (type background))))
+(symbol "LDR_1_1"
+(pin passive line (at -5.08 -0.00 0) (length 5.08) (name "1" (effects (font (size 1 1)))) (number "1" (effects (font (size 1 1)))))
+(pin passive line (at -5.08 -2.54 0) (length 5.08) (name "2" (effects (font (size 1 1)))) (number "2" (effects (font (size 1 1)))))
+)))
