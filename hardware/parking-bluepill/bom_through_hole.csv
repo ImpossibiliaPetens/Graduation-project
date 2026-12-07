@@ -12,7 +12,8 @@ LED 3mm red,D2,LED_D3.0mm,C440523,1,TOGIALED TJ-L3FYTLDRMFCSFLC2R-A5
 GL5539 LDR,LDR1,LDR_GL5539_P3.4mm,,1,already bought
 Active buzzer HNB09A03,BZ1,Buzzer_HNB09A03_D9_P5.0,C96102,1,
 Core board GD32F103C8T6 Type-C,J1 board,,C22396880,1,plugs into J1 socket
-1x40 pin header (cut to size),"J1 socket/J2/J3/J4/J5",PinHeader,C54950610,1,2x20 female socket for J1 and 1x2/1x3/1x4 headers
+1x40 pin header (cut to size),"J2/J3/J4/J5",PinHeader_1x02/1x03/1x04,C54950610,1,1x40 male header cut to size for the small connectors
 OLED module HS96L03W2C03,J2 module,,C5248080,1,check pin order GND/VCC/SCL/SDA
 DHT11 3-pin module,J4 module,,,1,Taobao; check module pin order
 MQ-135 module,J5 module,,,1,Taobao; needs 5V
+1x20 female header 2.54mm,J1 (2 pcs per board),BluePill_2x20_P2.54_Row15.24,C124410,2,Ckmtw B-2200S20P-A120; core board plugs in; rows 15.24 mm apart
