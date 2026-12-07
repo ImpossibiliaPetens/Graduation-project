@@ -1,0 +1,18 @@
+Comment,Designator,Footprint,Note
+47k 1/4W 1% 5-band,R1,R_Axial_DIN0207_P10.16mm_Horizontal,hand solder
+10k 1/4W 1% 5-band,"R4,R5",R_Axial_DIN0207_P10.16mm_Horizontal,hand solder
+220R 1/4W 1% 5-band,"R2,R3",R_Axial_DIN0207_P10.16mm_Horizontal,hand solder
+18k 1/4W 1% 5-band,R6,R_Axial_DIN0207_P10.16mm_Horizontal,hand solder
+100nF ceramic/monolithic 5.08mm,"C1,C2,C4",C_Disc_D5.0mm_P5.08mm,hand solder
+10uF 16V electrolytic 5mm,C3,CP_Radial_D5.0mm_P2.00mm,hand solder (long leg = + = square pad)
+2N7000 TO-92 (S-G-D),Q1,TO-92_Inline_Wide_2N7000,hand solder (check datasheet pinout)
+Tact switch 6x6x5,SW1,SW_Tact_6x6mm_THT,hand solder
+GL5539 LDR,LDR1,LDR_GL5539_P3.4mm,hand solder
+LED 3mm green,D1,LED_D3.0mm,hand solder
+LED 3mm red,D2,LED_D3.0mm,hand solder
+Active buzzer HNB09A03 (LCSC C96102),BZ1,Buzzer_HNB09A03_D9_P5.0,hand solder
+DHT11 3-pin module,J4,PinHeader_1x03_P2.54mm_Vertical,pin header
+MQ-135 module,J5,PinHeader_1x04_P2.54mm_Vertical,pin header
+OLED 4-pin,J2,PinHeader_1x04_P2.54mm_Vertical,pin header
+Power 3V3,J3,PinHeader_1x02_P2.54mm_Vertical,pin header
+Core board 2x20 socket,J1,BluePill_2x20_P2.54_Row15.24,pin header
