@@ -1,8 +1,8 @@
 Comment,Designator,Footprint,LCSC Part #,Qty,Note
-47k 1/4W 1% metal film,R1,R_Axial_DIN0207_P10.16mm_Horizontal,C119362,1,CCO MF1/4W-47KΩ±1% T
-10k 1/4W 1% metal film,"R4,R5",R_Axial_DIN0207_P10.16mm_Horizontal,C119347,2,CCO MF1/4W-10KΩ±1% T
-220R 1/4W 1% metal film,"R2,R3",R_Axial_DIN0207_P10.16mm_Horizontal,C127220,2,CCO MF1/4W-220Ω±1% T
-18k 1/4W 1% metal film,R6,R_Axial_DIN0207_P10.16mm_Horizontal,C119352,1,CCO MF1/4W-18KΩ±1% T
+47k 1/4W 1% metal film,R1,R_Axial_DIN0207_P10.16mm_Horizontal,,1,from the 41-value 1/4W metal-film resistor pack (Taobao)
+10k 1/4W 1% metal film,"R4,R5",R_Axial_DIN0207_P10.16mm_Horizontal,,2,from the resistor pack
+220R 1/4W 1% metal film,"R2,R3",R_Axial_DIN0207_P10.16mm_Horizontal,,2,from the resistor pack
+20k 1/4W 1% metal film,R6,R_Axial_DIN0207_P10.16mm_Horizontal,,1,from the resistor pack (20K)
 100nF 50V monolithic 5.08mm,"C1,C2,C4",C_Disc_D5.0mm_P5.08mm,C5632426,3,KNSCHA 178MU0002
 10uF 16V electrolytic D5,C3,CP_Radial_D5.0mm_P2.00mm,C216288,1,HUAWEI RL1C100MC110A00CV0 (long leg = + = square pad)
 2N7000 TO-92,Q1,TO-92_Inline_Wide_2N7000,C9114,1,CJ 2N7000; check S-G-D pinout
