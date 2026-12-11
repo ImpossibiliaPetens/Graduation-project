@@ -14,8 +14,8 @@
 #define PIN_I2C_SDA    PB7
 
 // ---------- 串口日志 ----------
-// 本变体默认 Serial = USART2(PA2 TX / PA3 RX),不占用 PA9/PA10
-#define ENABLE_LOG     1
+// 日志走 USART2(PA2=TX、PA3=RX,115200),实现在 logger.cpp,电脑端用 tools/log_capture.py 存成文件
+#define HEARTBEAT_MS        1000   // DBG 级心跳间隔(串口发 "level d" 才输出)
 
 // ---------- OLED ----------
 #define OLED_IS_SH1106 0   // 0.96" 一般是 SSD1306;1.3" 一般是 SH1106
@@ -50,4 +50,3 @@
 #define ADC_SAMPLES         16
 #define LOOP_PERIOD_MS      50
 #define UI_PERIOD_MS        250
-#define LOG_PERIOD_MS       1000

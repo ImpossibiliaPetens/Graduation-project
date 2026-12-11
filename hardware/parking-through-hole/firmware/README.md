@@ -6,7 +6,6 @@ PlatformIO + Arduino(STM32duino),目标板:立创·地阔星 STM32F103C8T6,经 D
 cd hardware/parking-through-hole/firmware
 pio run              # 编译
 pio run -t upload    # 下载
-pio device monitor   # 串口日志,115200
 ```
 
 ## 行为
@@ -18,7 +17,6 @@ pio device monitor   # 串口日志,115200
 - **MQ-135**:预热 60 s,之后显示相对变化,超过阈值或 DO 触发 → 屏幕 ALARM + 蜂鸣器间断响。只能看相对变化。
 - **DHT11**:每 2 秒读一次温湿度,读失败显示 `--`。
 - **OLED**:默认 SSD1306(0.96");换 1.3" 的 SH1106 要把 `OLED_IS_SH1106` 改成 1。
-- **串口日志**:每秒一行,走 USART2(PA2/PA3)。
 
 ## 引脚
 
@@ -32,9 +30,46 @@ pio device monitor   # 串口日志,115200
 | 按键 | PB9 |
 | OLED SCL / SDA | PB6 / PB7 |
 
+## 日志
+
+日志代码在 `src/logger.cpp`,从 USART2 输出(115200 8N1),同时在 RAM 里保留最近约 2 KB 的事件日志。
+
+**接线**:USB 转 TTL 模块的 RX 接核心板 PA2,TX 接 PA3,GND 接 GND。不用接 3V3/5V。
+
+**存成文件**:
+
+```bash
+pip install pyserial
+python tools/log_capture.py COM5 --name parking_th          # Linux 例如 /dev/ttyUSB0
+```
+
+日志保存在 `logs/parking_th_日期_时间.log`(`logs/` 已加入 .gitignore)。每行前面是电脑时间,后面是固件时间戳 `[开机秒.毫秒] 级别 标签 内容`,例如:
+
+```
+2026-12-10 21:21:54.101 | [000004.000] I cal   done, baseline=3500
+2026-12-10 21:22:10.512 | [000020.411] I slot  -> OCCUPIED (ldr=600 base=3500 cover=2900) count=1
+```
+
+**记录的事件**:启动参数、标定开始/完成和基准值、基准过亮/过暗警告、车位 FREE/OCCUPIED 切换(含读数和累计次数)、按键短按/长按、静音、光敏电阻故障/恢复、MQ-135 预热结束和报警/解除、DHT11 温湿度变化和读失败(失败只在第 1 次和之后每约 1 分钟记一条)、串口命令。
+
+**串口命令**(在 log_capture.py 的终端里输入后回车):
+
+| 命令 | 作用 |
+|---|---|
+| `help` | 列出命令 |
+| `status` | 打印当前状态 |
+| `dump` | 回放 RAM 里保存的最近事件(断开串口时发生的也能看到,掉电后清空) |
+| `level e\|w\|i\|d` | 设日志级别 |
+| `cal` | 重新标定(车位要先清空) |
+| `mute on\|off` | 静音开关(和长按按键一样) |
+| `beep` | 蜂鸣器响 0.3 s(测试用) |
+
+默认级别是 INFO。发 `level d` 后每秒多输出一行 `hb` 心跳(各传感器原始读数),调阈值时用;心跳不写进 RAM 缓冲区,`dump` 里只有事件。
+
 ## 验证情况
 
-- 已用 PlatformIO 编译通过(Flash 75%,RAM 29%)。
+- 已用 PlatformIO 编译通过(Flash 81%,RAM 39%)。
 - `tools/host_test.cpp` 在电脑上测了检测逻辑,通过(命令同上一块板的 README)。
 - **没有在实物上跑过,DHT11 的时序读取尤其没验证过**(它是自己写的位时序,不同厂家的模块时序有差别)。读不出来时先看模块引脚顺序和板上有没有上拉。
-- 光敏阈值是估的,看串口 `ldr=`/`base=` 后调 `LDR_ON_DELTA`。
+- 光敏阈值是估的,发 `level d` 看串口心跳里的 `ldr=`/`base=` 后调 `LDR_ON_DELTA`。
+- 日志模块在电脑上用假串口测过(时间戳格式、级别过滤、环形缓冲回绕后 `dump` 只输出完整行、超长行截断、命令分段到达);`log_capture.py` 用虚拟串口测过收发和存文件。**没有接真实 USB 转 TTL 测过。**

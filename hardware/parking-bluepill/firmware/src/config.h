@@ -6,13 +6,13 @@
 #define PIN_LED_FREE   PB12  // 绿色 LED(经 220R),亮 = 车位空闲
 #define PIN_SERVO      PA8   // SG90 信号(TIM1_CH1)
 #define PIN_MQ_AO      PA4   // MQ-135 AO,经 10k+10k+10k 分压后接入(ADC = AO × 2/3)
-#define PIN_MQ_DO      PA9   // MQ-135 DO。注意 PA9 同时是 USART1_TX,所以串口日志改用 USART2
+#define PIN_MQ_DO      PA9   // MQ-135 DO。PA9 同时是 USART1_TX,所以串口日志用 USART2
 #define PIN_I2C_SCL    PB6
 #define PIN_I2C_SDA    PB7
 
-// ---------- 串口日志(USART2: PA3=RX, PA2=TX) ----------
-// 地阔星核心板是否把 PA2/PA3 引出请以实物为准。不需要日志就设为 0
-#define ENABLE_LOG     1
+// ---------- 串口日志 ----------
+// 日志走 USART2(PA2=TX、PA3=RX,115200),实现在 logger.cpp,电脑端用 tools/log_capture.py 存成文件
+#define HEARTBEAT_MS        1000   // DBG 级心跳间隔(串口发 "level d" 才输出)
 
 // ---------- OLED ----------
 // 1.3" 一般是 SH1106,0.96" 一般是 SSD1306。屏幕右边多出 2 列噪点/整体偏移 = 选错了
@@ -41,4 +41,3 @@
 #define ADC_SAMPLES         16       // 每次取 16 次平均
 #define LOOP_PERIOD_MS      50
 #define UI_PERIOD_MS        250
-#define LOG_PERIOD_MS       1000
