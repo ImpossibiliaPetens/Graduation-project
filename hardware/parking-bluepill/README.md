@@ -21,8 +21,9 @@
 - `fabrication/`:Gerber、BOM、贴片坐标(已在嘉立创EDA 中 DRC 0 问题后导出)。BOM 里 RL1 和 J1–J5 是直插件,手工焊,贴片下单时删掉这几行。
 - `docs/solder_guide.png`:焊接辅助图和焊接清单。
 - `bom_jlcsmt.csv`:贴片 BOM(带立创编号)。
+- `firmware/`:PlatformIO 固件,说明见其中的 README。
 
 ## 未验证项
 
 - 核心板的两排孔距 15.24 mm 和引脚位置是按常见 C8T6 板假设的,焊前请用实物核对。
-- 没有做过电路仿真,也没有固件。
+- 没有做过电路仿真。固件见 `firmware/`,只编译和电脑上测过逻辑,没有在实物上跑过。

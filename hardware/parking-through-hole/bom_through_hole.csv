@@ -1,0 +1,19 @@
+Comment,Designator,Footprint,LCSC Part #,Qty,Note
+47k 1/4W 1% metal film,R1,R_Axial_DIN0207_P10.16mm_Horizontal,,1,from the 41-value 1/4W metal-film resistor pack (Taobao)
+10k 1/4W 1% metal film,"R4,R5",R_Axial_DIN0207_P10.16mm_Horizontal,,2,from the resistor pack
+220R 1/4W 1% metal film,"R2,R3",R_Axial_DIN0207_P10.16mm_Horizontal,,2,from the resistor pack
+20k 1/4W 1% metal film,R6,R_Axial_DIN0207_P10.16mm_Horizontal,,1,from the resistor pack (20K)
+100nF 50V monolithic 5.08mm,"C1,C2,C4",C_Disc_D5.0mm_P5.08mm,C5632426,3,KNSCHA 178MU0002
+10uF 16V electrolytic D5,C3,CP_Radial_D5.0mm_P2.00mm,C216288,1,HUAWEI RL1C100MC110A00CV0 (long leg = + = square pad)
+2N7000 TO-92,Q1,TO-92_Inline_Wide_2N7000,C9114,1,CJ 2N7000; check S-G-D pinout
+Tact switch 6x6 4-pin,SW1,SW_Tact_6x6mm_THT,C29780808,1,SAMZO J1L0503110; check height
+LED 3mm green,D1,LED_D3.0mm,C20613324,1,TOGIALED TJ-L3FPTHBGMCGSFLC2G-A5
+LED 3mm red,D2,LED_D3.0mm,C440523,1,TOGIALED TJ-L3FYTLDRMFCSFLC2R-A5
+GL5539 LDR,LDR1,LDR_GL5539_P3.4mm,,1,already bought
+Active buzzer HNB09A03,BZ1,Buzzer_HNB09A03_D9_P5.0,C96102,1,
+Core board GD32F103C8T6 Type-C,J1 board,,C22396880,1,plugs into J1 socket
+1x40 pin header (cut to size),"J2/J3/J4/J5",PinHeader_1x02/1x03/1x04,C54950610,1,1x40 male header cut to size for the small connectors
+OLED module HS96L03W2C03,J2 module,,C5248080,1,check pin order GND/VCC/SCL/SDA
+DHT11 3-pin module,J4 module,,,1,Taobao; check module pin order
+MQ-135 module,J5 module,,,1,Taobao; needs 5V
+1x20 female header 2.54mm,J1 (2 pcs per board),BluePill_2x20_P2.54_Row15.24,C124410,2,Ckmtw B-2200S20P-A120; core board plugs in; rows 15.24 mm apart
