@@ -66,5 +66,5 @@ python tools/log_capture.py COM5 --name parking_single          # Linux 例如 /
 - 已用 PlatformIO 编译通过(Flash 83%,RAM 40%)。
 - `tools/host_test.cpp` 在电脑上测了检测逻辑(标定、迟滞、去抖、传感器故障、MQ 预热和报警),通过:
   `g++ -std=c++11 -Wall -I src tools/host_test.cpp -o /tmp/host_test && /tmp/host_test`
-- **没有在实物上跑过。** 阈值是按器件手册估的,实物上要看串口日志里的 `ldr=` 和 `base=` 再调 `LDR_ON_DELTA`。舵机的抬杆/落杆脉宽(`SERVO_US_UP/DOWN`)也要按实际装的杆调。
+- **没有在实物上跑过。** 阈值是按器件手册估的,实物上发 `level d`,看串口心跳里的 `ldr=` 和 `base=` 再调 `LDR_ON_DELTA`。舵机的抬杆/落杆脉宽(`SERVO_US_UP/DOWN`)也要按实际装的杆调。
 - 日志模块在电脑上用假串口测过(时间戳格式、级别过滤、环形缓冲回绕后 `dump` 只输出完整行、超长行截断、命令分段到达);`log_capture.py` 用虚拟串口测过收发和存文件。**没有接真实 USB 转 TTL 测过。**
