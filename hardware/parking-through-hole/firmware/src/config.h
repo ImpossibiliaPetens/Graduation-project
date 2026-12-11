@@ -18,7 +18,7 @@
 #define HEARTBEAT_MS        1000   // DBG 级心跳间隔(串口发 "level d" 才输出)
 
 // ---------- OLED ----------
-#define OLED_IS_SH1106 0   // 0.96" 一般是 SSD1306;1.3" 一般是 SH1106
+#define OLED_IS_SH1106 1   // 用的是 1.3" SH1106 屏(GND/VCC/SCL/SDA);换 0.96" SSD1306 屏改成 0
 
 // ---------- 车位检测 ----------
 #define CALIBRATE_MS        3000
