@@ -6,6 +6,7 @@
 
 | 目录 | 说明 | 状态 |
 |---|---|---|
+| [`hardware/smart-desk-lamp`](hardware/smart-desk-lamp) | **智能台灯控制器**：STM32F103C8T6 开发板 + SU-03T 离线语音 + OLED + 蜂鸣器 + 光敏电阻，三种灯光模式、自动调光、40 分钟阅读提醒；固件、烧录工具、开发文档 | 固件已在实物上运行；电源部分未制作 |
 | [`hardware/stm32-environment-monitor`](hardware/stm32-environment-monitor) | **基于 STM32 的多功能环境智能监控系统**：温湿度、光照、RTC、OLED、按键、LED、蜂鸣器、12V 灯带控制，12V 输入板载降压 | V1.2，已提交嘉立创打样 |
 | [`hardware/garden-watering-system`](hardware/garden-watering-system) | **智能花园浇水系统**：STM32F103C8T6 开发板 + BH1750 光照 + SHT30 温湿度 + 土壤湿度 + OLED + 4 按键，白天且土壤干才浇水（水泵/电磁阀用 LED 模拟），嘉立创 EDA 工程、Gerber、BOM、物资清单、固件 | 硬件完成，已生成打板数据；固件已写 |
 | [`hardware/parking-bluepill`](hardware/parking-bluepill) | **单车位光敏停车板（70×60 mm）**：地阔星 STM32F103C8T6 核心板 + 光敏电阻 + 绿灯 + SG90 收费杆 + MQ-135 + SH1106 OLED，KiCad 工程、嘉立创 Gerber/贴片 BOM、焊接辅助图、固件 | 硬件已出 Gerber；固件已编译，未在实物上测试 |
