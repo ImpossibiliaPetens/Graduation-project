@@ -25,9 +25,14 @@
 #define LDR_DEBOUNCE_MS     1500   // 状态必须连续保持这么久才切换
 
 // ---------- 收费杆(SG90) ----------
-#define SERVO_US_UP         1500   // 抬杆(空闲时)脉宽 µs,按实物调整
-#define SERVO_US_DOWN       600    // 落杆(有车时)脉宽 µs
+#define SERVO_US_UP         1500   // 抬杆脉宽 µs,按实物调整
+#define SERVO_US_DOWN       600    // 落杆(平时)脉宽 µs
 #define SERVO_DETACH_MS     800    // 到位后断开脉冲,避免舵机一直抖/发热
+
+// ---------- 保安开关(微动开关)与道闸 ----------
+#define PIN_BUTTON          PB13   // 开关 COM 接 GND、NO 接 PB13;用内部上拉,按下 = 低电平
+#define BUTTON_DEBOUNCE_MS  30     // 电平稳定这么久才算一次按下/松开
+#define GATE_HOLD_MS        5000   // 松开开关后 / 车离开后,抬杆保持这么久再落下
 
 // ---------- 空气质量(MQ-135) ----------
 #define MQ_WARMUP_MS        60000UL  // 加热预热 60 s,期间读数不可信

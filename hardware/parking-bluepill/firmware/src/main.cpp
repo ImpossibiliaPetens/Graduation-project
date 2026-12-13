@@ -1,14 +1,16 @@
 // 单车位光敏停车板固件
 //  - PA0 光敏电阻测"是否被挡光":上电标定基准 + 迟滞 + 去抖
-//  - 绿灯 PB12:空闲亮,有车灭;SG90 收费杆 PA8:空闲抬杆,有车落杆
+//  - 绿灯 PB12:空闲亮,有车灭;SG90 收费杆 PA8:平时落杆;开关放车进场,车走了自动抬杆放行
 //  - MQ-135 (PA4 AO / PA9 DO):预热 60 s 后显示相对变化,超阈值报警
 //  - SH1106 OLED (I2C1 PB6/PB7) 显示状态
 //  - 串口日志 + 命令(USART2 PA2/PA3,115200),见 logger.h
+//  - 微动开关 PB13:保安按下抬杆;车位检测到有车立即落杆
 #include <Arduino.h>
 #include <U8g2lib.h>
 #include <Servo.h>
 #include <Wire.h>
 #include "config.h"
+#include "font_cn.h"
 #include "logger.h"
 #include "parking_logic.h"
 
@@ -24,6 +26,8 @@ static Servo barrier;
 static bool servoAttached = false;
 static uint32_t servoDetachAt = 0;
 static uint32_t occupiedCount = 0;  // 本次上电以来"有车"的次数
+static bool gateUp = false;         // 最近一次给舵机的指令,屏幕显示用
+static uint32_t pressCount = 0;     // 开关按下次数,屏幕显示用
 
 static uint16_t readAvg(uint32_t pin) {
     uint32_t s = 0;
@@ -37,46 +41,120 @@ static void moveBarrier(bool up, uint32_t now) {
         servoAttached = true;
     }
     barrier.writeMicroseconds(up ? SERVO_US_UP : SERVO_US_DOWN);
+    gateUp = up;
     servoDetachAt = now + SERVO_DETACH_MS;
     LOGI("servo", "%s (%dus)", up ? "UP" : "DOWN", up ? SERVO_US_UP : SERVO_US_DOWN);
 }
 
+static bool gateHeld = false;       // 抬杆保持中(开关按住,或倒计时未到)
+static bool exiting = false;        // 本次抬杆是因为车离开(放行),不是按开关
+static bool buttonDown = false;     // 去抖后的开关状态
+static uint32_t holdEndsAt = 0;     // 到这个时刻落杆(开关还按着就继续等)
+
+static void openGate(uint32_t now, bool forExit) {
+    gateHeld = true;
+    exiting = forExit;
+    holdEndsAt = now + GATE_HOLD_MS;
+    moveBarrier(true, now);
+}
+
+static void closeGate(uint32_t now, const char* why) {
+    gateHeld = false;
+    LOGI("gate", "close: %s", why);
+    moveBarrier(false, now);
+}
+
+// 车位状态变化时调用
 static void applyOutputs(uint32_t now) {
     bool free_ = !slot.occupied();
     digitalWrite(PIN_LED_FREE, free_ ? HIGH : LOW);
-    moveBarrier(free_, now);
+    if (free_) {
+        LOGI("gate", "car left -> open");
+        openGate(now, true);
+    } else if (gateHeld && !buttonDown) {
+        closeGate(now, "car parked");
+    }
+}
+
+// 每次 loop 都调用:按下立即抬杆,松手 GATE_HOLD_MS 后落杆
+static void updateButton(uint32_t now) {
+    static bool lastRaw = false;
+    static uint32_t rawSince = 0;
+    bool raw = digitalRead(PIN_BUTTON) == LOW;
+    if (raw != lastRaw) {
+        lastRaw = raw;
+        rawSince = now;
+    }
+    if (raw != buttonDown && now - rawSince >= BUTTON_DEBOUNCE_MS) {
+        buttonDown = raw;
+        if (buttonDown) {
+            LOGI("btn", "pressed -> open");
+            pressCount++;
+            openGate(now, false);
+        } else {
+            holdEndsAt = now + GATE_HOLD_MS;
+            LOGI("btn", "released, hold %lu ms", (unsigned long)GATE_HOLD_MS);
+        }
+    }
+    if (gateHeld && !buttonDown && (int32_t)(now - holdEndsAt) >= 0) closeGate(now, "timeout");
 }
 
 static void startCalibration(uint32_t now, const char* why) {
     slot.startCalibration(now, CALIBRATE_MS);
     digitalWrite(PIN_LED_FREE, HIGH);
-    moveBarrier(true, now);
+    if (!gateHeld) moveBarrier(false, now);
     LOGI("cal", "start (%s), %d ms, slot must be EMPTY", why, CALIBRATE_MS);
 }
 
-static void drawUi(uint32_t now) {
-    char buf[32];
-    oled.clearBuffer();
-    oled.setFont(u8g2_font_6x10_tr);
-    oled.drawStr(0, 11, "P1");
-    oled.setFont(u8g2_font_logisoso20_tr);
-    const char* st;
-    if (slot.calibrating()) st = "CAL...";
-    else if (slot.fault()) st = "LDR ERR";
-    else st = slot.occupied() ? "FULL" : "FREE";
-    oled.drawStr(24, 22, st);
-
-    oled.setFont(u8g2_font_6x10_tr);
-    snprintf(buf, sizeof buf, "LDR %4u base %4u", slot.raw(), slot.baseline());
-    oled.drawStr(0, 36, buf);
-    if (slot.weakBaseline()) oled.drawStr(0, 46, "! base too bright/dark");
-
-    if (gas.warmingUp()) {
-        snprintf(buf, sizeof buf, "MQ warm-up %lus", (unsigned long)gas.warmupLeftSec(now));
-    } else {
-        snprintf(buf, sizeof buf, "MQ %+d %s", gas.rise(), gas.alarm() ? "ALARM" : "ok");
+// 画一行 UTF-8 文字:ASCII 用 6x12 字体,汉字查 font_cn.h 的 12x12 点阵。y 是这一行的顶部
+static void drawText(int x, int y, const char* s) {
+    oled.setFont(u8g2_font_6x12_tr);
+    while (*s) {
+        uint8_t c = (uint8_t)*s;
+        if (c < 0x80) {
+            oled.drawGlyph(x, y + 10, c);
+            x += 6;
+            s++;
+            continue;
+        }
+        if (!s[1] || !s[2]) break;
+        uint16_t code = ((c & 0x0F) << 12) | ((s[1] & 0x3F) << 6) | (s[2] & 0x3F);  // 汉字是 3 字节
+        for (const CnGlyph& g : CN_GLYPHS) {
+            if (g.code == code) {
+                oled.drawXBMP(x, y, 12, 12, g.bits);
+                break;
+            }
+        }
+        x += 12;
+        s += 3;
     }
-    oled.drawStr(0, 62, buf);
+}
+
+// 屏幕四行:车位 / 道闸 / 开关 / 光敏读数与气体
+static void drawUi() {
+    char buf[48];
+    oled.clearBuffer();
+
+    const char* st;
+    if (slot.calibrating()) st = "标定中";
+    else if (slot.fault()) st = "光敏故障";
+    else st = slot.occupied() ? "有车" : "空闲";
+    snprintf(buf, sizeof buf, "车位: %s", st);
+    drawText(0, 1, buf);
+
+    snprintf(buf, sizeof buf, "道闸: %s%s", gateUp ? "抬起" : "落下",
+             gateHeld ? (exiting ? " (放行)" : " (手动)") : "");
+    drawText(0, 17, buf);
+
+    snprintf(buf, sizeof buf, "开关: %s  按%lu次", buttonDown ? "按下" : "松开", (unsigned long)pressCount);
+    drawText(0, 33, buf);
+
+    // "当前读数/翻转门限":空闲时超过门限算有车,有车时低于门限算离开
+    unsigned limit = slot.baseline() + (slot.occupied() ? LDR_OFF_DELTA : LDR_ON_DELTA);
+    const char* air = gas.warmingUp() ? "预热" : (gas.alarm() ? "报警" : "正常");
+    snprintf(buf, sizeof buf, "光%4u/%-4u 气%s", slot.raw(), slot.calibrating() ? 0u : limit, air);
+    drawText(0, 49, buf);
+
     oled.sendBuffer();
 }
 
@@ -145,6 +223,7 @@ void setup() {
     pinMode(PIN_MQ_DO, INPUT);  // 模块自带上拉/推挽,板上没有外加电阻
     pinMode(PIN_LDR, INPUT_ANALOG);
     pinMode(PIN_MQ_AO, INPUT_ANALOG);
+    pinMode(PIN_BUTTON, INPUT_PULLUP);
     analogReadResolution(12);
 
     Wire.setSCL(PIN_I2C_SCL);
@@ -163,6 +242,13 @@ void loop() {
 
     char cmd[48];
     if (logReadLine(cmd, sizeof cmd)) handleCommand(cmd, now);
+    updateButton(now);
+
+    // 舵机到位后断开脉冲(放在节拍判断之前,手动抬杆时也要及时处理)
+    if (servoAttached && (int32_t)(now - servoDetachAt) >= 0) {
+        barrier.detach();
+        servoAttached = false;
+    }
 
     if (now - tLoop < LOOP_PERIOD_MS) return;
     tLoop = now;
@@ -179,14 +265,10 @@ void loop() {
              slot.baseline(), slot.coverAmount(), (unsigned long)occupiedCount);
         applyOutputs(now);
     }
-    if (servoAttached && (int32_t)(now - servoDetachAt) >= 0) {
-        barrier.detach();
-        servoAttached = false;
-    }
 
     if (now - tUi >= UI_PERIOD_MS) {
         tUi = now;
-        drawUi(now);
+        drawUi();
     }
     if (now - tHb >= HEARTBEAT_MS) {
         tHb = now;
