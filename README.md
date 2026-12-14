@@ -7,7 +7,7 @@
 | 目录 | 说明 | 状态 |
 |---|---|---|
 | [`hardware/smart-desk-lamp`](hardware/smart-desk-lamp) | **智能台灯控制器**：STM32F103C8T6 开发板 + SU-03T 离线语音 + OLED + 蜂鸣器 + 光敏电阻，三种灯光模式、自动调光、40 分钟阅读提醒；固件、烧录工具、开发文档 | 固件已在实物上运行；电源部分未制作 |
-| [`hardware/stm32-environment-monitor`](hardware/stm32-environment-monitor) | **基于 STM32 的多功能环境智能监控系统**：温湿度、光照、RTC、OLED、按键、LED、蜂鸣器、12V 灯带控制，12V 输入板载降压 | V1.2，已提交嘉立创打样 |
+| [`hardware/stm32-environment-monitor`](hardware/stm32-environment-monitor) | **基于 STM32 的多功能环境智能监控系统**：温湿度、光照、OLED、按键、LED、蜂鸣器、12V 灯带自动补光，12V 输入；V2.0 全直插手工焊，90×75 mm（嘉立创免费打样范围内） | V2.0 直插版已出 Gerber；V1.2 贴片版已归档 |
 | [`hardware/garden-watering-system`](hardware/garden-watering-system) | **智能花园浇水系统**：STM32F103C8T6 开发板 + BH1750 光照 + SHT30 温湿度 + 土壤湿度 + OLED + 4 按键，白天且土壤干才浇水（水泵/电磁阀用 LED 模拟），嘉立创 EDA 工程、Gerber、BOM、物资清单、固件 | 硬件完成，已生成打板数据；固件已写 |
 | [`hardware/parking-bluepill`](hardware/parking-bluepill) | **单车位光敏停车板（70×60 mm）**：地阔星 STM32F103C8T6 核心板 + 光敏电阻 + 绿灯 + SG90 收费杆 + 微动开关 + MQ-135 + SH1106 OLED，KiCad 工程、嘉立创 Gerber/贴片 BOM、焊接辅助图、固件 | 硬件已出 Gerber；固件已在实物上运行，进出场流程经调试器模拟验证 |
 | [`hardware/parking-through-hole`](hardware/parking-through-hole) | **直插版停车板（96×68 mm）**：地阔星核心板 + 光敏电阻 + 红/绿灯 + 蜂鸣器 + DHT11 + MQ-135 + SH1106 OLED + 按键，全部直插件手工焊，KiCad 工程、BOM、固件 | 硬件完成；固件已编译，未在实物上测试 |
@@ -16,20 +16,20 @@
 | [`tda2030-amp-pcb`](tda2030-amp-pcb) | **TDA2030 功放板**：立创EDA 工程、原理图/PCB PDF、Gerber、BOM（约 99×61 mm 双层板） | 已导出 Gerber |
 | [`smart-agriculture`](smart-agriculture) | **禾智云枢：多模态 AI 视觉 + 农业智能体的智慧农业大棚沙盘**（800×400mm，STM32F4 + 4G/MQTT/OneNET）：创新创业训练计划申报书、问题—对策图、系统原理图、搭建工程蓝图、三维展示 | 方案设计阶段 |
 
-## 环境监控板（V1.2）简介
+## 环境监控板（V2.0 直插版）简介
 
 - 主控：立创·地阔星 STM32F103C8T6 开发板，插在 2×20 排母上。
-- 传感与显示：GXHT30C 温湿度、SD3077 实时时钟（CR1220 备份电池）、0.96" OLED（4P 母座）、光敏电阻。
-- 输出：有源蜂鸣器、红/绿/黄 LED、12V LED 灯带（AO3400A 开关）。
-- 输入：4 个按键（PA0~PA3）。
-- 供电：12V DC 座 → 保险丝 → XL1509 降压到 5V；3.3V 由开发板 LDO 提供。
-- 下载程序：开发板自带 SWD 口，接 DAP-Link；Type-C 只供电。
+- 传感与显示：DHT11 温湿度模块（3P 排母，PB12）、GL5528 光敏电阻（PA4）、1.3" SH1106 OLED（4P 母座，I²C PB6/PB7）。
+- 输出：有源蜂鸣器（S8050 驱动）、红/绿/黄 LED、12V LED 灯带（IRLB8721 开关，PA6 PWM）。
+- 输入：4 个按键（PA0~PA3：设置 / 加 / 减 / 静音）。
+- 供电：12V DC 座 → 保险丝 → 防反接 → K7805 直插稳压模块 → 5V；3.3V 由开发板 LDO 提供。
+- 除开发板外全部直插件，可手工焊；下载程序用开发板自带 SWD 口。
 
-![接线图](hardware/stm32-environment-monitor/docs/接线图.png)
+![原理图](hardware/stm32-environment-monitor/design/原理图.png)
 
-更多内容（引脚表、BOM、Gerber、装配注意事项）见
-[环境监控板 README](hardware/stm32-environment-monitor/README.md)，
-原理图见 [`docs/原理图.png`](hardware/stm32-environment-monitor/docs/原理图.png)。
+更多内容（引脚表、BOM、采购清单、Gerber、装配注意事项、固件需要改的地方）见
+[环境监控板 README](hardware/stm32-environment-monitor/README.md)。
+旧的 V1.2 贴片版在 [`archive/V1.2-smd`](hardware/stm32-environment-monitor/archive/V1.2-smd)。
 
 ## 车位检测板（两块）
 
