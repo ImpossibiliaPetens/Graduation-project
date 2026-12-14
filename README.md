@@ -11,6 +11,7 @@
 | [`hardware/garden-watering-system`](hardware/garden-watering-system) | **智能花园浇水系统**：STM32F103C8T6 开发板 + BH1750 光照 + SHT30 温湿度 + 土壤湿度 + OLED + 4 按键，白天且土壤干才浇水（水泵/电磁阀用 LED 模拟），嘉立创 EDA 工程、Gerber、BOM、物资清单、固件 | 硬件完成，已生成打板数据；固件已写 |
 | [`hardware/parking-bluepill`](hardware/parking-bluepill) | **单车位光敏停车板（70×60 mm）**：地阔星 STM32F103C8T6 核心板 + 光敏电阻 + 绿灯 + SG90 收费杆 + 微动开关 + MQ-135 + SH1106 OLED，KiCad 工程、嘉立创 Gerber/贴片 BOM、焊接辅助图、固件 | 硬件已出 Gerber；固件已在实物上运行，进出场流程经调试器模拟验证 |
 | [`hardware/parking-through-hole`](hardware/parking-through-hole) | **直插版停车板（96×68 mm）**：地阔星核心板 + 光敏电阻 + 红/绿灯 + 蜂鸣器 + DHT11 + MQ-135 + SH1106 OLED + 按键，全部直插件手工焊，KiCad 工程、BOM、固件 | 硬件完成；固件已编译，未在实物上测试 |
+| [`hardware/liquid-level-alarm`](hardware/liquid-level-alarm) | **基于 STM32 的液位检测报警系统(99×79 mm)**:地阔星核心板 + 超声波测距 + DS18B20 水温 + 1.3" SH1106 OLED + 4 按键 + 三色灯 + 蜂鸣器,全直插手工焊,嘉立创 EDA 工程、Gerber、BOM、原理图 | 硬件设计完成,未打板;固件未写 |
 | [`hardware/pet-feeder-baseboard`](hardware/pet-feeder-baseboard) | **宠物喂食器底板**：STM32F103C8T6 开发板 + 粮位/水位开关 + 人体红外 + OLED + 5 按键 + 出粮/出水 LED + 蜂鸣器 + 出粮时转动的直流电机（AO3400A 驱动），嘉立创 EDA 工程，已导出 Gerber；接线图、焊接辅助图、固件 | 硬件完成，Gerber 已导出；固件已编译，未在实物上测试 |
 | [`pet-feeder`](pet-feeder) | **星露谷小鸡宠物喂食器结构件**：外壳、背盖、套筒、按键推杆、底座等 STL 和尺寸说明 | 模型完成 |
 | [`tda2030-amp-pcb`](tda2030-amp-pcb) | **TDA2030 功放板**：立创EDA 工程、原理图/PCB PDF、Gerber、BOM（约 99×61 mm 双层板） | 已导出 Gerber |
